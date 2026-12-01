@@ -4,18 +4,14 @@ const { coreTargets, guiTargets, androidArchs, buildPlan } = require('./build-co
 const prepare = require('./prepare-build.js');
 const { expectedJobs, checkResults } = require('./check-build-results.js');
 
-test('PC builds only Linux/macOS/Windows x86-64; Android builds ARM64 only', () => {
-  assert.equal(coreTargets.length, 3);
-  assert.equal(guiTargets.length, 2);
-  assert.equal(new Set(coreTargets.map(t => t.target)).size, 3);
-  assert.equal(new Set(guiTargets.map(t => t.target)).size, 2);
+test('release builds Linux and Windows x86-64 CLI; checks keep the full target set', () => {
+  assert.equal(coreTargets.length, 2);
+  assert.equal(guiTargets.length, 0);
+  assert.equal(new Set(coreTargets.map(t => t.target)).size, 2);
   assert.deepEqual(androidArchs, ['aarch64']);
-  assert.deepEqual(guiTargets.map(t => t.name).sort(), [
-    'macos-x86_64', 'windows-x86_64',
-  ]);
-  assert.ok([...coreTargets, ...guiTargets].every(t => t.target.startsWith('x86_64-')));
-  assert.ok([...coreTargets, ...guiTargets].every(t => !/freebsd|ohos|magisk/.test(t.target)));
-  assert.equal(coreTargets.find(t => t.name === 'macos-x86_64').os, 'macos-15-intel');
+  assert.deepEqual(coreTargets.map(t => t.name).sort(), ['linux-x86_64', 'windows-x86_64']);
+  assert.ok(coreTargets.every(t => t.target.startsWith('x86_64-')));
+  assert.ok(coreTargets.every(t => !/freebsd|ohos|magisk/.test(t.target)));
 });
 
 test('a main push always builds full artifacts, even for documentation changes', () => {
@@ -28,9 +24,13 @@ test('a main push always builds full artifacts, even for documentation changes',
   assert.equal(plan.nix, false);
 });
 
-test('manual runs on any branch build every platform and run all checks', () => {
+test('manual runs on any branch build required CLI targets and run all checks', () => {
   const plan = buildPlan({ eventName: 'workflow_dispatch', ref: 'refs/heads/feature' });
-  assert.ok(Object.values(plan).every(Boolean));
+  for (const key of ['active', 'full', 'rust', 'frontend', 'config_generator', 'ci', 'go', 'js', 'nix']) {
+    assert.equal(plan[key], true, key);
+  }
+  assert.equal(plan.gui, false);
+  assert.equal(plan.android, false);
 });
 
 test('manually running CI also requires platform and Android checks without a companion build', () => {
