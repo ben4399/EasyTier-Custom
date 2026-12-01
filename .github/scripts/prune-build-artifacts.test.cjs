@@ -197,7 +197,7 @@ test('cleanup stops on API errors other than an unknown run', async () => {
 test('cleanup requires every new product before removing older usable products', async () => {
   const f = fixture();
   f.currentArtifacts.pop();
-  await assert.rejects(prune(f.args), /exactly one complete, valid easytier-mobile-android-aarch64.apk/);
+  await assert.rejects(prune(f.args), /exactly one complete, valid easytier-windows-x86_64.zip/);
   assert.deepEqual(f.deleted, []);
   assert.deepEqual(f.reads, [100]);
 });
