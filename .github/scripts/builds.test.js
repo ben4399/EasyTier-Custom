@@ -51,15 +51,11 @@ function fixture() {
   return { args, run, artifacts, workflow, outputs };
 }
 
-test('release allowlist has three x86-64 Core, two desktop GUI, and Android ARM64 artifacts', () => {
+test('release allowlist has Linux and Windows x86-64 CLI artifacts', () => {
   const expected = expectedArtifacts();
-  assert.equal(expected.length, 6);
+  assert.equal(expected.length, 2);
   assert.deepEqual(expected.filter(a => a.kind === 'archive').map(a => a.name),
-    ['easytier-linux-x86_64.tar.gz', 'easytier-macos-x86_64.tar.gz', 'easytier-windows-x86_64.zip']);
-  assert.deepEqual(expected.filter(a => a.name.startsWith('easytier-gui-')).map(a => a.name),
-    ['easytier-gui-macos-x86_64.dmg', 'easytier-gui-windows-x86_64.exe']);
-  assert.deepEqual(expected.filter(a => a.name.startsWith('easytier-mobile-android-')).map(a => a.name),
-    ['easytier-mobile-android-aarch64.apk']);
+    ['easytier-linux-x86_64.tar.gz', 'easytier-windows-x86_64.zip']);
   assert.ok(expected.every(a => a.filename === a.name && a.name.endsWith(a.extension)));
   assert.equal(expected.filter(a => a.extension === '.zip').length, 1);
   assert.equal(new Set(expected.map(a => a.name)).size, expected.length);
@@ -73,10 +69,10 @@ test('release accepts completed full main pushes and selects only required artif
     f.artifacts.push({ id: f.artifacts.length + 1, name });
   }
   const result = await validate(f.args);
-  assert.deepEqual(result.artifactIds, Array.from({ length: 6 }, (_, i) => i + 1));
+  assert.deepEqual(result.artifactIds, Array.from({ length: 2 }, (_, i) => i + 1));
   assert.equal(f.outputs.artifact_ids, result.artifactIds.join(','));
   assert.equal(f.outputs.build_sha, commit);
-  const metadata = f.artifacts.slice(0, 6).map(({ name, digest }) => ({ name, digest }));
+  const metadata = f.artifacts.slice(0, 2).map(({ name, digest }) => ({ name, digest }));
   assert.deepEqual(result.artifactMetadata, metadata);
   assert.deepEqual(JSON.parse(f.outputs.artifact_metadata), metadata);
 });
@@ -136,7 +132,7 @@ test('release rejects invalid run inputs before making API calls', async () => {
 test('release requires every artifact and rejects duplicate ambiguity even if one copy expired', async () => {
   const missing = fixture();
   missing.artifacts.pop();
-  await assert.rejects(validate(missing.args), /exactly one easytier-mobile-android-aarch64.apk artifact, found 0/);
+  await assert.rejects(validate(missing.args), /exactly one easytier-windows-x86_64.zip artifact, found 0/);
   const duplicate = fixture();
   duplicate.artifacts.push({ ...duplicate.artifacts[0], id: 999, expired: true });
   await assert.rejects(validate(duplicate.args), /exactly one easytier-linux-x86_64.tar.gz artifact, found 2/);
@@ -225,7 +221,7 @@ test('release preparation refuses internal or retired Web artifacts and creates 
   }
 });
 
-test('release preparation requires precisely the six same-named product directories', async t => {
+test('release preparation requires precisely the two same-named product directories', async t => {
   for (const change of ['missing', 'legacy-name', 'top-level-file']) {
     const args = await downloaded(t);
     const first = expectedArtifacts()[0];
@@ -300,7 +296,7 @@ test('release preparation compares against API digests and accepts metadata in a
   await assert.rejects(fs.stat(rejected.destinationDir), { code: 'ENOENT' });
   const accepted = await downloaded(t);
   accepted.artifacts.reverse();
-  assert.equal((await prepareReleaseAssets(accepted)).length, 8);
+  assert.equal((await prepareReleaseAssets(accepted)).length, 4);
 });
 
 test('release preparation requires a validated build commit', async t => {

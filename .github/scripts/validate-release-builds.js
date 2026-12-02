@@ -2,20 +2,11 @@ const BUILD_PATH = '.github/workflows/build.yml';
 
 // Keep release completeness tied to the same target list that creates the build matrix.
 function expectedArtifacts() {
-  const { coreTargets, guiTargets, androidArchs } = require('./build-config.js');
-  return [
-    ...coreTargets.map(({ target, name }) => {
-      const extension = target.includes('windows') ? '.zip' : '.tar.gz';
-      return { name: `easytier-${name}${extension}`, kind: 'archive', extension };
-    }),
-    ...guiTargets.map(({ target, name }) => {
-      const extension = target.includes('windows') ? '.exe' : '.dmg';
-      return { name: `easytier-gui-${name}${extension}`, kind: 'native', extension };
-    }),
-    ...androidArchs.map(arch => ({
-      name: `easytier-mobile-android-${arch}.apk`, kind: 'native', extension: '.apk',
-    })),
-  ].map(artifact => ({ ...artifact, filename: artifact.name }));
+  const { coreTargets } = require('./build-config.js');
+  return coreTargets.map(({ target, name }) => {
+    const extension = target.includes('windows') ? '.zip' : '.tar.gz';
+    return { name: `easytier-${name}${extension}`, kind: 'archive', extension, filename: `easytier-${name}${extension}` };
+  });
 }
 
 const validDigest = digest => typeof digest === 'string' && /^sha256:[a-f\d]{64}$/.test(digest);
